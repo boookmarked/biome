@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BIOME — Living Digital Ecosystem</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="world-canvas"></canvas>
+
+  <!-- Minimal Floating HUD -->
+  <div id="hud" class="hud">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>BIOME</h1>
+          <span id="season-label" class="subtitle">Spring · Year 1</span>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat"><i class="sw plant"></i><span id="stat-plants">0</span><small>Plants</small></div>
+        <div class="stat"><i class="sw herb"></i><span id="stat-herbs">0</span><small>Grazers</small></div>
+        <div class="stat"><i class="sw pred"></i><span id="stat-preds">0</span><small>Hunters</small></div>
+        <div class="stat"><i class="sw gen"></i><span id="stat-gen">1</span><small>Max Gen</small></div>
+        <div class="stat"><i class="sw sick"></i><span id="stat-sick">0</span><small>Infected</small></div>
+      </div>
+
+      <div class="top-actions">
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button data-speed="1" class="spd-btn active">1×</button>
+          <button data-speed="2" class="spd-btn">2×</button>
+          <button data-speed="4" class="spd-btn">4×</button>
+        </div>
+        <button id="btn-pause" class="icon-btn" title="Pause / Resume (Space)">⏸</button>
+        <button id="btn-reset" class="icon-btn" title="New World (R)">↻</button>
+        <button id="btn-toggle-panel" class="icon-btn active" title="Toggle Controls">Controls</button>
+      </div>
+    </header>
+
+    <!-- Click-to-Inspect Organism Card -->
+    <aside id="inspector" class="inspector hidden">
+      <div class="insp-head">
+        <div>
+          <span id="insp-species" class="insp-badge">GRAZER</span>
+          <h3 id="insp-title">Organism #0</h3>
+        </div>
+        <button id="btn-close-insp" class="close-btn" title="Close">✕</button>
+      </div>
+      <div class="insp-state" id="insp-state">Foraging</div>
+
+      <div class="insp-energy">
+        <div class="bar-label"><span>Energy</span><span id="insp-energy-val">0%</span></div>
+        <div class="bar-track"><div id="insp-energy-bar" class="bar-fill"></div></div>
+      </div>
+
+      <div class="insp-grid">
+        <div><small>Generation</small><b id="insp-gen">1</b></div>
+        <div><small>Age</small><b id="insp-age">0s</b></div>
+        <div><small>Offspring</small><b id="insp-kids">0</b></div>
+        <div><small>Kills</small><b id="insp-kills">0</b></div>
+        <div><small>Speed Gene</small><b id="insp-speed">—</b></div>
+        <div><small>Size Gene</small><b id="insp-size">—</b></div>
+        <div><small>Vision</small><b id="insp-vision">—</b></div>
+        <div><small>Armor</small><b id="insp-armor">—</b></div>
+        <div><small>Aggression</small><b id="insp-aggr">—</b></div>
+        <div><small>Immunity</small><b id="insp-immune">—</b></div>
+      </div>
+
+      <div class="brain-box">
+        <small class="brain-title">Evolved Neural Brain (Live)</small>
+        <canvas id="brain-canvas" width="218" height="82"></canvas>
+      </div>
+
+      <div class="insp-actions">
+        <button id="btn-feed-org" class="mini-act">Feed</button>
+        <button id="btn-mutate-org" class="mini-act">Mutate</button>
+        <button id="btn-infect-org" class="mini-act danger">Infect</button>
+      </div>
+    </aside>
+
+    <!-- Right Intervention & Climate Dock -->
+    <aside id="control-panel" class="control-panel">
+      <section class="panel-sec">
+        <div class="sec-title">Intervene (Click Canvas)</div>
+        <div class="tool-grid">
+          <button data-tool="inspect" class="tool-btn active">Inspect</button>
+          <button data-tool="food" class="tool-btn">Bloom</button>
+          <button data-tool="grazer" class="tool-btn">+ Grazer</button>
+          <button data-tool="hunter" class="tool-btn">+ Hunter</button>
+          <button data-tool="rock" class="tool-btn">Rock Wall</button>
+          <button data-tool="plague" class="tool-btn danger">Plague</button>
+        </div>
+      </section>
+
+      <section class="panel-sec">
+        <div class="sec-title">World Events</div>
+        <div class="event-grid">
+          <button id="ev-meteor" class="ev-btn">Meteor</button>
+          <button id="ev-bloom" class="ev-btn">Spring Surge</button>
+          <button id="ev-drought" class="ev-btn">Drought</button>
+          <button id="ev-iceage" class="ev-btn">Ice Age</button>
+        </div>
+      </section>
+
+      <section class="panel-sec">
+        <div class="sec-title">Environment</div>
+        <label class="slider-row">
+          <div class="s-meta"><span>Sunlight / Growth</span><output id="val-sun">1.00×</output></div>
+          <input id="ctrl-sun" type="range" min="0.15" max="2.4" step="0.05" value="1.0" />
+        </label>
+        <label class="slider-row">
+          <div class="s-meta"><span>Temperature</span><output id="val-temp">20°C</output></div>
+          <input id="ctrl-temp" type="range" min="-5" max="42" step="1" value="20" />
+        </label>
+        <label class="slider-row">
+          <div class="s-meta"><span>Mutation Rate</span><output id="val-mut">0.18</output></div>
+          <input id="ctrl-mut" type="range" min="0.02" max="0.55" step="0.01" value="0.18" />
+        </label>
+        <label class="slider-row">
+          <div class="s-meta"><span>Cycle Seasons</span><input id="ctrl-seasons" type="checkbox" checked /></div>
+        </label>
+      </section>
+
+      <section class="panel-sec compact">
+        <div class="sec-title">Evolutionary Shift</div>
+        <div class="trait-bars">
+          <div class="t-row"><span>Avg Speed</span><b id="tr-speed">—</b></div>
+          <div class="t-row"><span>Avg Size</span><b id="tr-size">—</b></div>
+          <div class="t-row"><span>Avg Armor</span><b id="tr-armor">—</b></div>
+          <div class="t-row"><span>Avg Immunity</span><b id="tr-immune">—</b></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Bottom-Left Live Population Graph -->
+    <div class="graph-card">
+      <div class="graph-head">
+        <span>Population History</span>
+        <span class="g-legend">
+          <i class="sw plant"></i>P
+          <i class="sw herb"></i>G
+          <i class="sw pred"></i>H
+        </span>
+      </div>
+      <canvas id="graph-canvas" width="290" height="72"></canvas>
+    </div>
+
+    <!-- Subtle Event Toast -->
+    <div id="event-toast" class="event-toast hidden"></div>
+  </div>
+
+  <script src="./src/genome.js"></script>
+  <script src="./src/world.js"></script>
+  <script src="./src/render.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
